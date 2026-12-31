@@ -43,6 +43,9 @@ reports
 # Personal study material (not part of the submission)
 study/
 
+# Local private Claude handoff (never commit)
+CLAUDE.local.md
+
 # Saved browser login sessions: equivalent to account access, never commit
 .auth/
 

@@ -74,6 +74,7 @@ This repo covers Product Hunt (web app + GraphQL API v2) as if I were its sole Q
 ## Contents
 | Path | What |
 |---|---|
+| `docs/TEST_STRATEGY.md` | **Test strategy (1 page)**: risk ranking, layering, oracles, CI gates, ethics, and blind spots |
 | `docs/INTERVIEW_HIGHLIGHTS.md` | **Start here**: curated, confirmed findings with headings, how to show each live, and the blind spots |
 | `docs/API_WALKTHROUGH.md` | What the API promises, where it can break, and a hypothesis watch-list |
 | `docs/API_TEST_PLAN.md` | API automation plan: 8 scenarios, request budget, what's excluded and why |
