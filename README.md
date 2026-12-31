@@ -6,9 +6,34 @@ This repo covers Product Hunt (web app + GraphQL API v2) as if I were its sole Q
 - automated API (Bun) and E2E (Playwright + Gherkin) suites
 
 > **Status:**
-> - **E2E: 8 scenarios, green** (24/24 over `--repeat-each=3`), including one known-bug scenario.
-> - **API: 83 Gherkin scenarios in 10 feature areas** (`api/features/`): 49 core (the brief's 8 areas) + 34 `@extended`, run by `bun test` through a small Cucumber adapter. Every known bug is reproduced at its exact check.
-> - **Exploratory sessions:** in progress.
+> - **E2E: 8 scenarios, green locally** (24/24 over `--repeat-each=3`), including one known-bug scenario (+ 1 local-only `@auth` scenario E9). On GitHub-hosted runners, E1–E8 skip as `BLOCKED-ENV` due to Cloudflare (see CI below).
+> - **API: 83 Gherkin scenarios in 10 feature areas** (`api/features/`): 49 core (the brief's 8 areas) + 34 `@extended`, run by `bun test` through a small Cucumber adapter. Every known bug is reproduced at its exact check. CI (`api.yml`) is green: **56 pass, 0 fail**.
+
+## Findings at a glance
+Full write-ups: [docs/EXPLORATORY_FINDINGS.md](docs/EXPLORATORY_FINDINGS.md) · curated with live demos: [docs/INTERVIEW_HIGHLIGHTS.md](docs/INTERVIEW_HIGHLIGHTS.md)
+
+| ID | Finding | Severity | How it's proven |
+|---|---|---|---|
+| A-03 | Logging out doesn't end the session: the old cookie keeps working for ~4 months (OWASP ASVS V3.3.1) | Medium–High | Automated (E9, local-only) + manual |
+| W-07 | A keyboard-only user can't finish signing up: the required age checkbox can't be reached (WCAG 2.1.1, Level A) | Medium–High | Tab-order trace + DOM |
+| A-01 | The API's anti-harvesting redaction is bypassable: `user()` redacts, but `post.user` / `post.makers` expose name and full upvote history. Lowered from High after checking it's partly by design | Medium | Automated (API-03) |
+| A-02 | A new account's upvote is shown publicly, then silently removed; un-voting briefly pushes the count below where it started | Medium | 4 runs, video, `scripts/explore/vote-accounting.ts` |
+| W-01 | A logged-out upvote looks counted, and stays "counted" after declining sign-up | Medium | Automated (E6) |
+| F-16 | A launch at midnight Pacific is counted in two different days (inclusive date bounds) | Medium | Automated (API-06) |
+| F-18 | The API accepts access tokens in the URL and the body (RFC 6750 §5.3) | Medium | Automated (API-01) |
+| F-19 | `featured: false` is ignored: "non-featured" returns every launch | Medium | Automated (API-06): caught by a partition invariant |
+| W-08 | All newsletter subscriptions are pre-ticked at signup (GDPR consent; seen from India) | Medium | Observed |
+| F-17 | A rejected token gets no `WWW-Authenticate` header, though the docs show one | Medium | Automated (API-01) |
+| F-20 · F-21 · F-23 | Null byte → HTTP 500 on every text argument · `first ≤ 0` says "more" with no cursor · topic post counts 5–12% too high | Medium–Low | Automated (API-08, -05, -10) |
+| D-12 · D-18 | Rate-limit cost is a flat 100 per request, not "per field" · on a closed day RANKING ≠ current score, contrary to the schema | Docs vs reality | Automated (API-08, -07) |
+
+**Checked and found *not* to be bugs** (recorded as passes or closed, not hidden):
+- Comment counts "drifting": replies nest at several levels (30 = 17 + 12 + 1).
+- A duplicate canonical tag after navigation: it only happens on a click during hydration (W-06, Low).
+- A vote count dropping: it was the tester's own un-vote (O-01).
+- Tokens cached by intermediaries, `%` as a SQL wildcard, mutations over GET, `text/plain` CSRF, CORS reflection, `userId` leaking through redaction: all refuted by automated checks.
+
+> **Responsible disclosure.** This assessment ran against production with read-only checks and the tester's own accounts. Everything changed was undone, privacy findings were verified on one person only, and no rate limit was drained or bot protection bypassed. Security-relevant findings (A-03, F-18, A-01, F-20) should be reported to Product Hunt before wider publication.
 
 ## E2E scenarios (`e2e/features/*.feature`)
 | # | Scenario | Protects |
@@ -117,7 +142,7 @@ Credentials come from an app at https://www.producthunt.com/v2/oauth/application
 
 ### Run the E2E suite yourself
 ```bash
-cd /Users/i_shubh.aggarwal/Desktop/Extra/Spare
+cd <repo-root>   # wherever you cloned producthunt-qa
 bun run test:e2e                                    # all scenarios, headless
 bun run test:e2e:headed                             # same, with visible browser windows
 bunx bddgen && bunx playwright test --grep "Search" # one feature (matches the Feature/Scenario name)
@@ -142,10 +167,10 @@ How to read the result:
 | Secrets | `PH_CLIENT_ID`, `PH_CLIENT_SECRET` for E8. Without them (fork PRs) E8 skips with **NEEDS-SECRETS** |
 | Environment guards | Cloudflare challenge → **BLOCKED-ENV** skip; within 10 min of PT midnight → E8 skips; E9 is local-only |
 
-To switch it on:
-1. Push this repo to GitHub.
-2. Add the two secrets.
-3. Open the **Actions** tab. The first run also answers the open question of whether GitHub's runners get through Cloudflare.
+CI is configured and live:
+- Secrets `PH_CLIENT_ID`, `PH_CLIENT_SECRET`, and `PH_DEV_TOKEN` are configured on `shubh-zs/producthunt-qa`.
+- **API run [`52917440608`](https://github.com/shubh-zs/producthunt-qa/actions/runs/52917440608):** **green (`56 pass, 0 fail`)** — offline checks 12 s, GraphQL API core 22 s (63 requests, ≈4,500 / 6,250 points, zero `NEEDS-SECRETS` skips, all 10 marked known-bug checks annotated: `F-17`, `F-01`, `F-18` ×2, `A-01`, `A-06`, `F-21`, `F-16`, `F-19`, `F-20`).
+- **E2E run [`52917440635`](https://github.com/shubh-zs/producthunt-qa/actions/runs/52917440635):** completed `success` (50 s), **9/9 skipped** — **E1–E8** hit Cloudflare's bot challenge (`403` + `cf-mitigated: challenge` → `BLOCKED-ENV`) on GitHub's hosted runner IPs; **E9** skipped `LOCAL-ONLY` (needs `.auth/user.json`). A Cloudflare allowlist rule or staging environment is the fix for hosted CI.
 
 ### API workflow (`.github/workflows/api.yml`)
 Runs on pushes to `main`, pull requests, daily at 16:00 UTC (before E2E's 17:00 run), and on demand with a choice of suite and frozen day.
@@ -165,6 +190,19 @@ Runs on pushes to `main`, pull requests, daily at 16:00 UTC (before E2E's 17:00 
 
 Local equivalents: `bun run test:api:ci` (core, JUnit) · `bun run test:api:all:ci` · `bun run test:api:offline` · `bun run test:api:dry`.
 
+## What I'd do with more time
+| Area | Next step | Why |
+|---|---|---|
+| Environment | A Cloudflare allowlist rule (or a staging environment) for the QA runner | Removes the `BLOCKED-ENV` skips on GitHub-hosted runners without bypassing anything |
+| Voting integrity | Repeat A-02 with an established, credible account | Our only voting account is new (weight 0); we can't yet tell "new-account rule" from "voting mis-accounts" |
+| OAuth | Exercise "Sign in with Product Hunt": code reuse, `redirect_uri` matching, `state`, PKCE, implicit flow (H-28, H-29) | Untested auth surface; needs an interactive login and a public-client app |
+| Contracts | Consumer-driven contract tests (Pact-style) for the fields real integrations use | Catch breaking changes from the consumer's side, not just the schema diff |
+| Production | Synthetic monitoring: E1, E8 and API smoke every 15 min, alerting on drift | Ranking/consistency bugs are time-sensitive (launch day starts at 00:00 PT) |
+| Coverage | Firefox/WebKit + mobile viewports; the mobile apps | Only desktop Chromium is covered |
+| Compliance | Re-check signup consent defaults from an EU location (W-08) | GDPR applies to EU visitors |
+| Accessibility | `axe-core` scans on key pages in CI | W-04 / W-07 show real gaps |
+| Performance | A sanctioned load window: never on production | Launch-day spikes are the riskiest moment |
+
 ## Design decisions (short)
 - **Bun runs the project.** The Playwright runner itself executes on Node (Playwright doesn't officially support the Bun runtime). `playwright.config.ts` loads `.env` because Node doesn't do that automatically.
 - **API:**
@@ -174,4 +212,4 @@ Local equivalents: `bun run test:api:ci` (core, JUnit) · `bun run test:api:all:
 - **Rate-limit aware:** each GraphQL query costs about 100 of 6,250 points per 15 minutes. The suite prints its consumption after each run and never probes for 429s.
 - **E2E:**
   - Gherkin for readable journeys, `data-test` locators, web-first assertions only, and the timezone pinned to `America/Los_Angeles`.
-  - A Cloudflare challenge is reported as **BLOCKED-ENV** (skipped with a reason), never as a product failure, and never bypassed.
+- **Cloudflare policy:** a challenge (`403` + `cf-mitigated: challenge`) marks a scenario **BLOCKED-ENV** and skips it. It's never reported as a product failure and never bypassed (no stealth, no challenge-solving). The standard `devices['Desktop Chrome']` profile is the only accommodation. On GitHub-hosted runners (run `52917440635`), Cloudflare challenged all 8 public scenarios (`BLOCKED-ENV`), confirming a QA allowlist rule or staging environment is the right next step.

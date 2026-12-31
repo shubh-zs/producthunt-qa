@@ -27,4 +27,4 @@ Sole-QA coverage of `www.producthunt.com` and GraphQL API v2 on live production 
 Read-only by default. E2E aborts every vote request at the network layer. Live vote checks (**A-02**) use last month's launches and always un-vote. Privacy (**A-01**) checks **one** user with anonymous logs. No fake comments/launches, 429 probing, or Cloudflare bypass.
 
 ## 5. Blind spots (what we couldn't verify)
-Credible-account voting (**A-02** baseline, needs established account) · API write happy paths (no write scope) · OAuth login flows (**H-28/H-29**) · EU newsletter defaults (**W-08**) · non-Chromium/mobile + GitHub runner Cloudflare check · launch-day hidden votes (**F-13**) & load/429s · black-box root causes & server-side validation replay.
+Credible-account voting (**A-02** baseline, needs established account) · API write happy paths (no write scope) · OAuth login flows (**H-28/H-29**) · EU newsletter defaults (**W-08**) · non-Chromium/mobile · GitHub-hosted runners blocked by Cloudflare (**BLOCKED-ENV**, run `52917440635`) · launch-day hidden votes (**F-13**) & load/429s · black-box root causes & server-side validation replay.
