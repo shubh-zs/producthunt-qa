@@ -1,0 +1,7 @@
+[test]
+# Only the API suite runs under `bun test`. Without this, Bun would also pick up
+# the generated Playwright specs (*.spec.js in .features-gen) and crash on them.
+root = "./api"
+preload = ["./api/support/setup.ts"]
+# Real network calls to production: generous per-test timeout, no retries.
+timeout = 30000

@@ -1,0 +1,45 @@
+{
+  "name": "producthunt-qa",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "bun run test:api && bun run test:e2e",
+    "test:api": "bun test",
+    "test:e2e": "bddgen && playwright test",
+    "test:e2e:headed": "bddgen && playwright test --headed",
+    "report:e2e": "playwright show-report",
+    "schema:snapshot": "bun scripts/schema-snapshot.ts",
+    "typecheck": "bun check",
+    "gql": "bun scripts/gql.ts",
+    "docs:pdf": "bun scripts/docs-pdf.ts",
+    "auth:login": "bun scripts/auth-login.ts",
+    "test:e2e:auth": "bddgen && playwright test --grep @auth",
+    "test:e2e:ci": "CI=true bun run test:e2e",
+    "test:api:extended": "API_TAGS=\"@extended\" bun test api/tests/features.test.ts",
+    "test:api:all": "API_TAGS=\"\" bun test",
+    "test:api:dry": "API_DRY_RUN=1 API_TAGS=\"\" bun test api/tests/features.test.ts",
+    "test:api:offline": "API_TAGS=\"@offline\" bun test api/tests/features.test.ts",
+    "test:api:ci": "mkdir -p reports && bun test --reporter=junit --reporter-outfile=reports/api-junit.xml",
+    "test:api:all:ci": "mkdir -p reports && API_TAGS=\"\" bun test --reporter=junit --reporter-outfile=reports/api-junit.xml"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber-expressions": "^20.3.0",
+    "@cucumber/gherkin": "^43.1.2",
+    "@cucumber/messages": "^35.0.0",
+    "@cucumber/tag-expressions": "^11.2.0",
+    "@graphql-inspector/core": "^9.1.0",
+    "@playwright/test": "^1.66.1",
+    "@types/bun": "latest",
+    "@types/node": "^26.6.12",
+    "marked": "^18.4.5",
+    "playwright-bdd": "^10.0.0"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  },
+  "dependencies": {
+    "graphql": "^17.2.0",
+    "zod": "^4.6.7"
+  },
+  "description": "Quality suite for Product Hunt: test strategy, exploratory findings, API (Bun) + E2E (Playwright/BDD) automation"
+}

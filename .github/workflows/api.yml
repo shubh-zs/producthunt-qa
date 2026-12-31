@@ -1,0 +1,112 @@
+# API (GraphQL v2) Gherkin suite: api/features/*.feature → bun test.
+#
+# Secrets (Settings → Secrets and variables → Actions):
+#   PH_CLIENT_ID, PH_CLIENT_SECRET  needed by every scenario that calls the API
+#   PH_DEV_TOKEN                     optional: "developer token acts as its owner" scenarios
+# Without secrets (e.g. pull requests from forks) network scenarios SKIP with NEEDS-SECRETS,
+# and the offline job (typecheck, step dry-run, GraphQL document validation) still gates the PR.
+#
+# Budget: Product Hunt allows 6,250 points per 15 minutes PER APPLICATION (flat 100 per request),
+# shared by every run: CI, local runs, and E2E's E8. A single global concurrency group makes API
+# runs queue instead of overlapping, and the runner itself waits out a window rather than risk a 429.
+# Known bugs pass by design (each fails exactly at its marked check); a FIXED bug turns the run red.
+
+name: API
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Which scenarios to run
+        type: choice
+        options: [core, extended, all]
+        default: core
+      frozen_day:
+        description: Override the frozen launch day (YYYY-MM-DD), e.g. if the default day's data degrades
+        required: false
+        default: ''
+  schedule:
+    # 16:00 UTC: everything, paced across rate-limit windows (~30 min), done before E2E's 17:00 UTC run.
+    - cron: '0 16 * * *'
+
+concurrency:
+  group: producthunt-api-budget
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    name: Offline checks (no secrets needed)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Step dry-run (every Gherkin step resolves to exactly one definition)
+        run: bun run test:api:dry
+
+      - name: Every GraphQL document in the suite validates against schema/schema.graphql
+        run: bun run test:api:offline
+
+      - name: Harness self-test (transport retry policy, against a local server)
+        run: bun test api/tests/transport.test.ts
+
+  api:
+    name: GraphQL API (${{ github.event_name == 'schedule' && 'all' || inputs.suite || 'core' }})
+    needs: offline
+    runs-on: ubuntu-latest
+    # The runner may pause for a rate-limit window reset (15 min) between scenarios.
+    timeout-minutes: 60
+    env:
+      CI: 'true'
+      PH_CLIENT_ID: ${{ secrets.PH_CLIENT_ID }}
+      PH_CLIENT_SECRET: ${{ secrets.PH_CLIENT_SECRET }}
+      PH_DEV_TOKEN: ${{ secrets.PH_DEV_TOKEN }}
+      PH_FROZEN_DAY: ${{ inputs.frozen_day || '' }}
+      SUITE: ${{ github.event_name == 'schedule' && 'all' || inputs.suite || 'core' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Explain skipped scenarios when secrets are missing
+        if: env.PH_CLIENT_ID == '' || env.PH_CLIENT_SECRET == ''
+        run: echo "::notice title=API scenarios skipped::PH_CLIENT_ID / PH_CLIENT_SECRET are not available (e.g. a fork pull request). Network scenarios skip with NEEDS-SECRETS."
+
+      - name: Run API scenarios (${{ env.SUITE }})
+        run: |
+          case "$SUITE" in
+            core)     bun run test:api:ci ;;
+            extended) mkdir -p reports && API_TAGS="@extended" bun test api/tests/features.test.ts --reporter=junit --reporter-outfile=reports/api-junit.xml ;;
+            all)      bun run test:api:all:ci ;;
+            *)        echo "Unknown suite: $SUITE" && exit 2 ;;
+          esac
+
+      - name: Upload JUnit report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-junit-${{ env.SUITE }}
+          path: reports/api-junit.xml
+          retention-days: 14
+          if-no-files-found: ignore
