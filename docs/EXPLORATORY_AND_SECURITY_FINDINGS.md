@@ -1,9 +1,9 @@
-# Interview highlights: findings worth presenting
+# Exploratory & Security Findings
 
 > A curated list taken from `EXPLORATORY_FINDINGS.md`: **only confirmed, reproducible items**, each with its heading, why it matters and how to show it live.
 > Severity reflects what the evidence supports, including the by-design checks.
 
-## Lead findings (present these)
+## Lead findings
 
 ### 1 · A-03: Logging out doesn't end the session
 - **What happens:** after "Log out", the session cookie the browser had still works. Load it into a fresh browser and you're logged straight back in. The cookie lives about 4 months.

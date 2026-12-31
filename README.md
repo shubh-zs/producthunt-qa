@@ -10,7 +10,7 @@ This repo covers Product Hunt (web app + GraphQL API v2) as if I were its sole Q
 > - **API: 83 Gherkin scenarios in 10 feature areas** (`api/features/`): 49 core (the brief's 8 areas) + 34 `@extended`, run by `bun test` through a small Cucumber adapter. Every known bug is reproduced at its exact check. CI (`api.yml`) is green: **56 pass, 0 fail**.
 
 ## Findings at a glance
-Full write-ups: [docs/EXPLORATORY_FINDINGS.md](docs/EXPLORATORY_FINDINGS.md) · curated with live demos: [docs/INTERVIEW_HIGHLIGHTS.md](docs/INTERVIEW_HIGHLIGHTS.md)
+Full write-ups: [docs/EXPLORATORY_FINDINGS.md](docs/EXPLORATORY_FINDINGS.md) · curated summary with repros: [docs/EXPLORATORY_AND_SECURITY_FINDINGS.md](docs/EXPLORATORY_AND_SECURITY_FINDINGS.md)
 
 | ID | Finding | Severity | How it's proven |
 |---|---|---|---|
@@ -100,7 +100,7 @@ Full write-ups: [docs/EXPLORATORY_FINDINGS.md](docs/EXPLORATORY_FINDINGS.md) · 
 | Path | What |
 |---|---|
 | `docs/TEST_STRATEGY.md` | **Test strategy (1 page)**: risk ranking, layering, oracles, CI gates, ethics, and blind spots |
-| `docs/INTERVIEW_HIGHLIGHTS.md` | **Start here**: curated, confirmed findings with headings, how to show each live, and the blind spots |
+| `docs/EXPLORATORY_AND_SECURITY_FINDINGS.md` | **Start here**: curated exploratory & security findings with headings, live repros, and blind spots |
 | `docs/API_WALKTHROUGH.md` | What the API promises, where it can break, and a hypothesis watch-list |
 | `docs/API_TEST_PLAN.md` | API automation plan: 8 scenarios, request budget, what's excluded and why |
 | `docs/SESSION_LOG.md` | Dated exploration log, including the hypotheses we disproved, and the account audit trail |

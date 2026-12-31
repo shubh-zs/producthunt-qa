@@ -10,7 +10,7 @@ A take-home QA assignment. The candidate acts as sole QA for **Product Hunt** (w
 | Part | Deliverable | Where | Status |
 |---|---|---|---|
 | 1 | Test strategy, max 1 page, markdown | `docs/TEST_STRATEGY.md` | **Not written yet** |
-| 2 | Exploratory testing + security assessment | `docs/EXPLORATORY_FINDINGS.md`, curated in `docs/INTERVIEW_HIGHLIGHTS.md` | Done; keep it current |
+| 2 | Exploratory testing + security assessment | `docs/EXPLORATORY_AND_SECURITY_FINDINGS.md` (curated), `docs/EXPLORATORY_FINDINGS.md` (full log) | Done; keep it current |
 | 3a | E2E (Playwright): 5–8 scenarios, CI-ready, headless, no flaky waits | `e2e/` | Done: 8 CI + 1 local-only |
 | 3b | API (TypeScript + Bun): 5–8 tests, typed, isolated, structured | `api/` | Done: 8 core areas (49 scenarios) + 34 `@extended` (2 more areas) |
 
@@ -29,7 +29,7 @@ Constraints from the brief: **Bun** (runtime and package manager), **Playwright*
 | `e2e/features/`, `e2e/steps/`, `e2e/pages/`, `e2e/support/fixtures.ts` | E2E via `playwright-bdd`: page objects, `voteRequests` guard, `scenario` state |
 | `schema/schema.graphql` | Introspected schema snapshot: the baseline for breaking-change detection (`bun run schema:snapshot`) |
 | `scripts/` | `gql.ts` (ad-hoc GraphQL), `auth-login.ts` (saves a login session), `schema-snapshot.ts`, `docs-pdf.ts`, `explore/` (repro scripts: `canonical-race.ts`, `vote-accounting.ts`) |
-| `docs/` | `INTERVIEW_HIGHLIGHTS.md` (**start here**), `EXPLORATORY_FINDINGS.md`, `API_WALKTHROUGH.md` (docs vs reality + hypotheses), `API_TEST_PLAN.md`, `SESSION_LOG.md`, `evidence/` |
+| `docs/` | `EXPLORATORY_AND_SECURITY_FINDINGS.md` (**start here**), `EXPLORATORY_FINDINGS.md`, `API_WALKTHROUGH.md` (docs vs reality + hypotheses), `API_TEST_PLAN.md`, `SESSION_LOG.md`, `evidence/` |
 | `.github/workflows/` | `e2e.yml` (E2E), `api.yml` (offline gate + budget-aware API runs) |
 
 ## Commands
